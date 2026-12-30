@@ -1,21 +1,31 @@
 # VertNES
 A NES emulator core for [RetroArch](https://www.retroarch.com) and [RetroPie](https://retropie.org.uk) that shows a **taller picture than the NES could**: 256 x 344 instead of 256 x 240. On an upright arcade monitor a NES game then fills the screen, and you really see more of the level above and below.
 
-It is meant for games prepared for it.
+It is meant for games prepared for it. These programs prepare your own copy of a game:
+[Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid).
 
 ## What it does
 - 104 extra lines, and extra figures in them, which a prepared game fills through added registers.
 - NES cartridge types AxROM and MMC1.
+- The sound chip with its note lengths, fades and slides. Not sampled sounds, which none of the three games uses.
 - Option `nesvert_view_flip`: Select + Up switches between the tall and the normal view. Turn it off for games that need Select.
-- One core for all prepared games.
-
-It has no save states, and doesn't play sampled sounds (no game prepared so far uses them).
+- One core for all prepared games. No save states.
 
 ## How to use it
-You don't have to build anything.
+You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.5:
 
-**RetroPie on a Raspberry Pi 4 (32 bit)**
-1. Copy [`releases/retropie/nes_vert_libretro.so`](releases/retropie/nes_vert_libretro.so) to `/opt/retropie/libretrocores/lr-nes-vert/`.
+| System | Folder |
+|---|---|
+| RetroPie on a Raspberry Pi 4 (32 bit) | [`retropie`](releases/retropie) |
+| Windows (64 bit) | [`windows`](releases/windows) |
+| Mac (Apple and Intel) | [`mac`](releases/mac) |
+| Linux on a PC | [`linux-64bit`](releases/linux-64bit) |
+| Linux on 64-bit ARM | [`linux-arm64`](releases/linux-arm64) |
+
+**Windows, Mac, Linux:** in RetroArch choose *Load Core > Install or Restore a Core* and pick the file. Then *Load Content* and your prepared game. If a Mac refuses the file because it was downloaded, run `xattr -d com.apple.quarantine nes_vert_libretro.dylib` once in the Terminal.
+
+**RetroPie**
+1. Copy `nes_vert_libretro.so` to `/opt/retropie/libretrocores/lr-nes-vert/`.
 2. Add this line to `emulators.cfg` of the system the game is in, for example `/opt/retropie/configs/nes/emulators.cfg`:
    ```
    lr-nes-vert = "/opt/retropie/emulators/retroarch/bin/retroarch -L /opt/retropie/libretrocores/lr-nes-vert/nes_vert_libretro.so --config /opt/retropie/configs/nes/retroarch.cfg %ROM%"
@@ -24,9 +34,11 @@ You don't have to build anything.
 
 No games are included.
 
-## State of this repo
-| | |
-|---|---|
-| `releases/retropie/` | version 3.0.4, for the Raspberry Pi 4 |
-| `src/nes_apu.*` | the new sound part for 3.0.5: notes end when they should |
-| Rest of the source, Windows, Mac and Linux versions | still to come |
+## Building it
+Only for changing the core. `make` for this computer, `make pi` for the Raspberry Pi, `./release.sh` for everything in `releases`. `-ffp-contract=off` has to stay, otherwise the sound differs between systems. Raise the version in `src/libretro_core.c` and `retropie/nes_vert_libretro.info` with every change.
+
+Tests: `make test`, `tests/test_apu.c` (note lengths), `tests/smoke.c` (loads a finished build, needs no game, every system has to give the same result), `tests/sound` (comparison with Nestopia).
+
+## Versions
+- **3.0.5**: notes end when they should. Pictures are the same as in 3.0.4.
+- **3.0.4**: Metroid's cartridge type.
