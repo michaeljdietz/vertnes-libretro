@@ -1,7 +1,7 @@
 # VertNES
 A NES emulator core for [RetroArch](https://www.retroarch.com) and [RetroPie](https://retropie.org.uk) that shows a **taller picture than the NES could**: 256 x 344 instead of 256 x 240. On an upright arcade monitor a NES game then fills the screen, and you really see more of the level above and below.
 
-It plays games prepared for it. An ordinary NES game keeps its normal height.
+It is meant for games prepared for it.
 
 ## What it does
 - 104 extra lines, and extra figures in them, which a prepared game fills through added registers.
