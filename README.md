@@ -1,6 +1,10 @@
 # VertNES
 A NES emulator core for [RetroArch](https://www.retroarch.com) and [RetroPie](https://retropie.org.uk) that shows a **taller picture than the NES could**: 256 x 344 instead of 256 x 240. On an upright arcade monitor a NES game then fills the screen, and you really see more of the level above and below.
 
+![Wizards & Warriors, Ironsword and Metroid: the original picture next to the taller upright one](docs/original-and-upright.png)
+
+*Wizards & Warriors, Ironsword and Metroid. Nothing is stretched or zoomed: you see more of the level above and below, with whatever belongs there.*
+
 It is meant for games prepared for it. These programs prepare your own copy of a game:
 [Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid).
 
