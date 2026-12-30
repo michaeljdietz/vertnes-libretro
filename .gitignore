@@ -1,0 +1,5 @@
+*.so
+*.dll
+*.dylib
+!releases/**
+homebrew_vert_test
