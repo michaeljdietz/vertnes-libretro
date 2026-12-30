@@ -9,6 +9,6 @@ systemid = "nes"
 database = "Nintendo - Nintendo Entertainment System"
 license = "MIT"
 permissions = ""
-display_version = "3.0.4-nesvert"
+display_version = "3.0.5-nesvert"
 supports_no_game = false
 notes = "Game-agnostic 3:4 vertical NES core with $4100-$412F virtual hardware extensions. Load ROMs transformed by standalone per-game transformers."
