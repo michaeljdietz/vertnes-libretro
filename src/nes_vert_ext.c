@@ -40,15 +40,19 @@ void nes_vert_ext_write(nv_ext_state_t *v, uint16_t addr, uint8_t val) {
         case NV_REG_BG_COLOR: v->bg_color = (uint8_t)(val & 0x3Fu); break;
         case NV_REG_TURBO:    v->turbo = (val == 2u) ? 2u : (val != 0u) ? 1u : 0u; break;
 
-        case NV_REG_BG_SEL:   v->bg_sel = (val == 2u) ? 2u : (uint8_t)(val & 1u); break;
+        case NV_REG_BG_SEL:   v->bg_sel = (val == 2u || val == 3u) ? val : (uint8_t)(val & 1u); break;
         case NV_REG_BG_X:     v->bg_x = (uint8_t)(val & 31u); break;
-        case NV_REG_BG_Y:     v->bg_y = (uint8_t)(val % (v->bg_sel == 2u ? NV_EDGE_ROWS : NV_EXT_BG_ROWS)); break;
+        case NV_REG_BG_Y:     v->bg_y = (uint8_t)(val % (v->bg_sel >= 2u ? NV_EDGE_ROWS : NV_EXT_BG_ROWS)); break;
         case NV_REG_BG_ATTR:
-            if (v->bg_sel == 2u) { v->edge_attrs[v->bg_y] = (uint8_t)(val & 3u); break; }
+            if (v->bg_sel >= 2u) { v->edge_attrs[v->bg_sel - 2u][v->bg_y] = (uint8_t)(val & 3u); break; }
             v->bg[v->bg_sel].attrs[v->bg_y][v->bg_x] = (uint8_t)(val & 3u);
             break;
         case NV_REG_BG_TILE:
-            if (v->bg_sel == 2u) { v->edge_tiles[v->bg_y] = val; break; }
+            if (v->bg_sel >= 2u) {
+                v->edge_tiles[v->bg_sel - 2u][v->bg_y] = val;
+                if (v->bg_sel == 3u) v->edge_wide = 1u;
+                break;
+            }
             v->bg[v->bg_sel].tiles[v->bg_y][v->bg_x] = val;
             v->bg_x = (uint8_t)((v->bg_x + 1u) & 31u);
             if (v->bg_x == 0u) {
@@ -56,17 +60,17 @@ void nes_vert_ext_write(nv_ext_state_t *v, uint16_t addr, uint8_t val) {
             }
             break;
         case NV_REG_BG_FINE_X:
-            if (v->bg_sel == 2u) { v->edge_fine_x = (uint8_t)(val & 7u); v->edge_on = 1u; break; }
+            if (v->bg_sel >= 2u) { v->edge_fine_x = (uint8_t)(val & 7u); v->edge_on = 1u; break; }
             v->bg[v->bg_sel].fine_x = val;
             break;
         case NV_REG_BG_FINE_Y:
-            if (v->bg_sel == 2u) { v->edge_fine_y = (uint8_t)(val & 7u); break; }
+            if (v->bg_sel >= 2u) { v->edge_fine_y = (uint8_t)(val & 7u); break; }
             v->bg[v->bg_sel].fine_y = (uint8_t)(val & 7u);
             break;
         case NV_REG_BG_CLEAR:
             if (val & 1u) memset(&v->bg[0], 0, sizeof(v->bg[0]));
             if (val & 2u) memset(&v->bg[1], 0, sizeof(v->bg[1]));
-            if (val & 4u) v->edge_on = 0u;
+            if (val & 4u) v->edge_on = v->edge_wide = 0u;
             break;
 
         case NV_REG_SPR_CLEAR: v->spr_count = 0u; break;
@@ -185,16 +189,16 @@ void nes_vert_ext_compose(nv_ext_state_t *v,
     /* 2b. Left edge column over the partial tile the 32-column tile map cannot hold */
     if ((v->ctrl & NV_CTRL_EXT_BG) && v->edge_on) {
         uint16_t pt_base = (p->ctrl & 0x10u) ? 0x1000u : 0x0000u;
-        unsigned w  = 8u - v->edge_fine_x;
+        unsigned w  = v->edge_wide ? 8u : 8u - v->edge_fine_x;
         unsigned y0 = (v->hud_mode == 2u) ? hud_h : 0u;
         for (unsigned y = 0; y < pad_top + pf_h + pad_bot && y0 + y < NV_MAX_H; y++) {
             unsigned sy = y + v->edge_fine_y;
             if ((sy >> 3) >= NV_EDGE_ROWS) break;
-            uint16_t ta = (uint16_t)(pt_base + v->edge_tiles[sy >> 3] * 16u + (sy & 7u));
-            uint8_t lo = m->chr_ram[ta & 0x1FFFu], hi = m->chr_ram[(ta + 8u) & 0x1FFFu];
-            uint8_t pal = v->edge_attrs[sy >> 3];
             for (unsigned x = 0; x < w; x++) {
-                unsigned px = w - 1u - x;
+                unsigned column = (x + v->edge_fine_x) >> 3, px = 7u - ((x + v->edge_fine_x) & 7u);
+                uint16_t ta = (uint16_t)(pt_base + v->edge_tiles[column][sy >> 3] * 16u + (sy & 7u));
+                uint8_t lo = m->chr_ram[ta & 0x1FFFu], hi = m->chr_ram[(ta + 8u) & 0x1FFFu];
+                uint8_t pal = v->edge_attrs[column][sy >> 3];
                 uint8_t c = (uint8_t)(((lo >> px) & 1u) | (((hi >> px) & 1u) << 1));
                 out_256x344[(y0 + y) * NV_MAX_W + x] = (c == 0u) ? bg_rgb : ww_ppu_nes_color(p->palette[pal * 4u + c]);
                 v->bg_opaque[(y0 + y) * NV_MAX_W + x] = (c != 0u) ? 1u : 0u;

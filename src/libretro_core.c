@@ -56,7 +56,7 @@ unsigned retro_api_version(void) { return RETRO_API_VERSION; }
 void retro_get_system_info(struct retro_system_info *info) {
     memset(info, 0, sizeof(*info));
     info->library_name     = "NES Vertical v3 (Game-Agnostic)";
-    info->library_version  = "3.0.5-nesvert";
+    info->library_version  = "3.0.6-nesvert";
     info->valid_extensions = "nes|nesv";
     info->need_fullpath    = false;
     info->block_extract    = false;

@@ -16,7 +16,7 @@ It is meant for games prepared for it. These programs prepare your own copy of a
 - One core for all prepared games. No save states.
 
 ## How to use it
-You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.5:
+You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.6:
 
 | System | Folder |
 |---|---|
@@ -44,5 +44,6 @@ Only for changing the core. `make` for this computer, `make pi` for the Raspberr
 Tests: `make test`, `tests/test_apu.c` (note lengths), `tests/smoke.c` (loads a finished build, needs no game, every system has to give the same result), `tests/sound` (comparison with Nestopia).
 
 ## Versions
+- **3.0.6**: a second tile column at the left edge (`$4110` = 3), for games that hide the left 8 dots. Nothing changes for games that don't ask for it.
 - **3.0.5**: notes end when they should. Pictures are the same as in 3.0.4.
 - **3.0.4**: Metroid's cartridge type.

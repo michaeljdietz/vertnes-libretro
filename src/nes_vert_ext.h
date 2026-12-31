@@ -54,7 +54,10 @@
  * partial column always holds the wrong tiles. Surface 2 is one tile column
  * covering the whole tall view; it is drawn over x = 0 .. 7 - (fine_x & 7).
  * Writing $4115 with surface 2 selected turns it on, $4117 bit 2 turns it off.
- * Older cores treat 2 as 0, so write surface 2 before surface 0. */
+ * Older cores treat 2 as 0, so write surface 2 before surface 0.
+ * v3.0.6: 3 = the column to the right of it. Once written, both together cover x = 0 .. 7
+ * always. For games that hide the left 8 pixels ($2001 bit 1) and already load the next
+ * column there. Write 3, then 2, then the bands: older cores take 3 for 1 or 0. */
 #define NV_REG_BG_SEL      0x4110u
 #define NV_REG_BG_X        0x4111u
 #define NV_REG_BG_Y        0x4112u
@@ -108,8 +111,9 @@ typedef struct {
     uint8_t     edge_on;
     uint8_t     edge_fine_x;
     uint8_t     edge_fine_y;
-    uint8_t     edge_tiles[NV_EDGE_ROWS];
-    uint8_t     edge_attrs[NV_EDGE_ROWS];
+    uint8_t     edge_wide;      /* the second column is in use too */
+    uint8_t     edge_tiles[2][NV_EDGE_ROWS];
+    uint8_t     edge_attrs[2][NV_EDGE_ROWS];
 
     /* Extended sprite staging & queue */
     uint8_t      spr_stage_x;
