@@ -3,3 +3,4 @@
 *.dylib
 !releases/**
 homebrew_vert_test
+mmc1_512k_test

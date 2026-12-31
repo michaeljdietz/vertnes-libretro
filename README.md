@@ -41,9 +41,10 @@ No games are included.
 ## Building it
 Only for changing the core. `make` for this computer, `make pi` for the Raspberry Pi, `./release.sh` for everything in `releases`. `-ffp-contract=off` has to stay, otherwise the sound differs between systems. Raise the version in `src/libretro_core.c` and `retropie/nes_vert_libretro.info` with every change.
 
-Tests: `make test`, `tests/test_apu.c` (note lengths), `tests/smoke.c` (loads a finished build, needs no game, every system has to give the same result), `tests/sound` (comparison with Nestopia).
+Tests: `make test` (tall-picture registers and 512 KB MMC1 banking), `tests/test_apu.c` (note lengths), `tests/smoke.c` (loads a finished build, needs no game, every system has to give the same result), `tests/sound` (comparison with Nestopia).
 
 ## Versions
+- **3.0.7**: 512 KB MMC1 games prepared for this core (Mega Man 2 vertical): the PRG bank register's spare bit is a fifth bank bit. Smaller MMC1, AxROM and NROM games are unchanged.
 - **3.0.6**: a second tile column at the left edge (`$4110` = 3), for games that hide the left 8 dots. Nothing changes for games that don't ask for it.
 - **3.0.5**: notes end when they should. Pictures are the same as in 3.0.4.
 - **3.0.4**: Metroid's cartridge type.

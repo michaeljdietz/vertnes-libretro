@@ -22,6 +22,9 @@ test: $(CORE_SO)
 	$(CC) $(CFLAGS) -o homebrew_vert_test tests/homebrew_vert_test.c $(filter-out src/libretro_core.c,$(SRC)) -I.
 	./homebrew_vert_test
 	rm -f homebrew_vert_test
+	$(CC) $(CFLAGS) -o mmc1_512k_test tests/mmc1_512k_test.c src/axrom.c src/sha1.c -I.
+	./mmc1_512k_test
+	rm -f mmc1_512k_test
 
 clean:
-	rm -f $(CORE_SO) homebrew_vert_test
+	rm -f $(CORE_SO) homebrew_vert_test mmc1_512k_test
