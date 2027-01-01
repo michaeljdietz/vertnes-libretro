@@ -6,17 +6,17 @@ A NES emulator core for [RetroArch](https://www.retroarch.com) and [RetroPie](ht
 *Wizards & Warriors, Ironsword and Metroid. Nothing is stretched or zoomed: you see more of the level above and below, with whatever belongs there.*
 
 It is meant for games prepared for it. These programs prepare your own copy of a game:
-[Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid).
+[Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid), [Mega Man 2](https://github.com/michaeljdietz/vertnes-mega-man-2) (needs core 3.0.7 or newer).
 
 ## What it does
 - 104 extra lines, and extra figures in them, which a prepared game fills through added registers.
 - NES cartridge types AxROM and MMC1.
-- The sound chip with its note lengths, fades and slides. Not sampled sounds, which none of the three games uses.
+- The sound chip with its note lengths, fades and slides. Not sampled sounds, which none of the prepared games uses.
 - Option `nesvert_view_flip`: Select + Up switches between the tall and the normal view. Turn it off for games that need Select.
 - One core for all prepared games. No save states.
 
 ## How to use it
-You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.6:
+You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.7:
 
 | System | Folder |
 |---|---|
