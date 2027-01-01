@@ -38,7 +38,7 @@ void nes_vert_ext_write(nv_ext_state_t *v, uint16_t addr, uint8_t val) {
         case NV_REG_HUD_SPLIT:v->hud_split = (val >= NV_NATIVE_H) ? (uint8_t)(NV_NATIVE_H - 1u) : val; break;
         case NV_REG_HUD_H:    v->hud_h = (val > 128u) ? 128u : val; break;
         case NV_REG_BG_COLOR:
-            v->bg_auto = (val == 0xFFu);
+            v->bg_auto = (val == 0xFFu) ? 1u : (val == 0xFEu) ? 2u : 0u;
             if (!v->bg_auto) v->bg_color = (uint8_t)(val & 0x3Fu);
             break;
         case NV_REG_TURBO:    v->turbo = (val == 2u) ? 2u : (val != 0u) ? 1u : 0u; break;
@@ -155,6 +155,110 @@ static uint32_t edge_color(const uint32_t *native_256x240, unsigned y0) {
     return n ? colors[best] : 0u;
 }
 
+/* $410A = $FE: extend the static picture's edge into the band.
+ * A repeating tile pattern at the edge (weapon-get's blue tiles)
+ * continues in phase. Sparse detail on a plain field (the boss
+ * intro's stars) continues as the opposite edge's strip flipped
+ * both ways, so the stars carry on without reading as a repeat.
+ * Anything else (text, portraits, a building) is never repeated:
+ * the band takes the edge colour, as with $FF. */
+
+static bool rows_equal(const uint32_t *native, unsigned a, unsigned b) {
+    for (unsigned x = 0; x < NV_NATIVE_W; x++) {
+        if ((native[a * NV_NATIVE_W + x] & 0xFFFFFFu) !=
+            (native[b * NV_NATIVE_W + x] & 0xFFFFFFu)) return false;
+    }
+    return true;
+}
+
+/* Vertical period of the h rows at y0, or 0. Exact repetition
+ * is a tile pattern; text/UI at an edge breaks it. 32 rows are
+ * tried first, then 16: weapon-get's bottom pattern is only
+ * 16 rows deep before its lower box. */
+static unsigned edge_period(const uint32_t *native, unsigned y0,
+                            unsigned h) {
+    static const unsigned periods[] = {8u, 16u};
+    for (unsigned i = 0; i < 2u; i++) {
+        unsigned p = periods[i];
+        if (p >= h) continue;
+        bool ok = true;
+        for (unsigned y = y0; y + p < y0 + h && ok; y++) {
+            ok = rows_equal(native, y, y + p);
+        }
+        if (ok) return p;
+    }
+    return 0u;
+}
+
+/* Dominant colour of rows [y0, y0+h) and its share in permille. */
+static uint32_t dominant_color(const uint32_t *native, unsigned y0,
+                               unsigned h, unsigned *share) {
+    uint32_t colors[64];
+    unsigned counts[64];
+    unsigned n = 0;
+    for (unsigned y = y0; y < y0 + h; y++) {
+        for (unsigned x = 0; x < NV_NATIVE_W; x++) {
+            uint32_t col = native[y * NV_NATIVE_W + x] & 0xFFFFFFu;
+            unsigned i = 0;
+            while (i < n && colors[i] != col) i++;
+            if (i == n && n < 64u) { colors[n] = col; counts[n] = 0; n++; }
+            if (i < n) counts[i]++;
+        }
+    }
+    unsigned best = 0;
+    for (unsigned i = 1; i < n; i++) {
+        if (counts[i] > counts[best]) best = i;
+    }
+    *share = n ? (counts[best] * 1000u) / (h * NV_NATIVE_W) : 1000u;
+    return n ? colors[best] : 0u;
+}
+
+static void extend_band(const uint32_t *native, uint32_t *out,
+                        unsigned band_y0, unsigned band_h, bool top) {
+    unsigned edge_y0 = top ? 0u : NV_NATIVE_H - 32u;
+    unsigned period = edge_period(native, edge_y0, 32u);
+    if (!period) {
+        edge_y0 = top ? 0u : NV_NATIVE_H - 16u;
+        period = edge_period(native, edge_y0, 16u);
+    }
+    if (period) {
+        for (unsigned dy = 0; dy < band_h; dy++) {
+            int coord = top ? (int)dy - (int)band_h
+                            : (int)NV_NATIVE_H + (int)dy;
+            unsigned src = edge_y0 +
+                (unsigned)(((coord - (int)edge_y0) % (int)period +
+                            (int)period) % (int)period);
+            memcpy(out + (band_y0 + dy) * NV_MAX_W,
+                   native + src * NV_NATIVE_W,
+                   NV_NATIVE_W * sizeof(uint32_t));
+        }
+        return;
+    }
+    unsigned share, opp_share;
+    uint32_t field = dominant_color(native, top ? 0u : NV_NATIVE_H - band_h,
+                                    band_h, &share);
+    uint32_t opp = dominant_color(native, top ? NV_NATIVE_H - band_h : 0u,
+                                  band_h, &opp_share);
+    if (share >= 970u && share < 1000u && opp == field && opp_share >= 970u) {
+        /* Sparse detail: flipped strip from the opposite edge. */
+        for (unsigned dy = 0; dy < band_h; dy++) {
+            unsigned src = top ? (NV_NATIVE_H - band_h + dy)
+                               : dy;
+            for (unsigned x = 0; x < NV_NATIVE_W; x++) {
+                out[(band_y0 + dy) * NV_MAX_W + x] =
+                    native[src * NV_NATIVE_W + (NV_NATIVE_W - 1u - x)];
+            }
+        }
+        return;
+    }
+    uint32_t flat = edge_color(native, top ? 0u : NV_NATIVE_H - 8u);
+    for (unsigned dy = 0; dy < band_h; dy++) {
+        for (unsigned x = 0; x < NV_MAX_W; x++) {
+            out[(band_y0 + dy) * NV_MAX_W + x] = flat;
+        }
+    }
+}
+
 void nes_vert_ext_compose(nv_ext_state_t *v,
                           const ww_ppu_t *p,
                           const ww_axrom_t *m,
@@ -169,7 +273,12 @@ void nes_vert_ext_compose(nv_ext_state_t *v,
     bool active = ((v->ctrl & NV_CTRL_ENABLE) != 0) && !v->user_force_native;
     if (!active) {
         unsigned yoff = (NV_MAX_H - NV_NATIVE_H) / 2u;
-        if (v->bg_auto) {
+        if (v->bg_auto == 2u) {
+            extend_band(native_256x240, out_256x344, 0u, yoff, true);
+            extend_band(native_256x240, out_256x344,
+                        yoff + NV_NATIVE_H, NV_MAX_H - yoff - NV_NATIVE_H,
+                        false);
+        } else if (v->bg_auto) {
             uint32_t top = edge_color(native_256x240, 0u);
             uint32_t bot = edge_color(native_256x240, NV_NATIVE_H - 8u);
             for (unsigned y = 0; y < yoff; y++) {

@@ -1,5 +1,5 @@
-3a83d2d1bd0dc91c8bcd2731ddbf22afe8092741  linux-64bit/nes_vert_libretro.so
-1e7612479d632ba017dd864a78211292ad8d5a91  linux-arm64/nes_vert_libretro.so
-57a36121dc665de52f96c7103892183cbda7ee56  mac/nes_vert_libretro.dylib
-8d87a51781f0788f2a0e482ae7747a5c6bb33a1c  retropie/nes_vert_libretro.so
-b0beca822e2c4f1d8e243d95c1804c4665c93118  windows/nes_vert_libretro.dll
+5f4dc1a209de511fac14c4c3f4fe5829c8c0639c  linux-64bit/nes_vert_libretro.so
+b6860471031112148f7cfbe7ebe50e6eb377d696  linux-arm64/nes_vert_libretro.so
+2a98805ab12acb2ca29d973ecf223505faca7e63  mac/nes_vert_libretro.dylib
+86d841eb28fbcf773d722382a5b3f2443603bd47  retropie/nes_vert_libretro.so
+8e4905abc2ea1d988f27c27b34e6630b05063382  windows/nes_vert_libretro.dll

@@ -161,6 +161,55 @@ int main(void) {
         }
     }
 
+    /* $410A = $FE extends the edge itself: a tile pattern
+     * continues in phase, sparse stars continue as a flipped
+     * strip from the opposite edge, UI at an edge is not
+     * repeated (flat edge colour instead). */
+    {
+        static uint32_t native[256 * 240], out[256 * 344];
+        nv_ext_state_t v; nes_vert_ext_reset(&v);
+        nes_vert_ext_write(&v, NV_REG_BG_COLOR, 0xFE);
+        /* 8-row pattern at both edges, plain middle */
+        for (int i = 0; i < 256 * 240; i++) native[i] = exp_blue;
+        for (int y = 0; y < 240; y++)
+            if (y < 32 || y >= 208)
+                for (int x = 0; x < 256; x++)
+                    native[y * 256 + x] = ((y % 8) == 0 || (x % 8) == 0)
+                        ? exp_yellow : exp_blue;
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        /* top band last row (native coord -1) = pattern row 7 */
+        if ((out[51u * 256u + 1u] & 0xFFFFFFu) != exp_blue ||
+            (out[51u * 256u + 0u] & 0xFFFFFFu) != exp_yellow) {
+            printf("FAIL: pattern top phase\n"); fail++;
+        }
+        /* bottom band first row (coord 240) = pattern row 0 */
+        if ((out[292u * 256u + 1u] & 0xFFFFFFu) != exp_yellow) {
+            printf("FAIL: pattern bottom phase\n"); fail++;
+        }
+        /* sparse stars on black, both edges */
+        for (int i = 0; i < 256 * 240; i++) native[i] = 0;
+        native[239u * 256u + 10u] = exp_yellow;  /* bottom-edge star */
+        native[0u * 256u + 20u] = exp_yellow;    /* top-edge star */
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        /* top band adjacent row = bottom edge flipped: x 245 */
+        if ((out[51u * 256u + 245u] & 0xFFFFFFu) != exp_yellow) {
+            printf("FAIL: star top strip\n"); fail++;
+        }
+        /* bottom band adjacent row = top edge flipped: x 235 */
+        if ((out[292u * 256u + 235u] & 0xFFFFFFu) != exp_yellow) {
+            printf("FAIL: star bottom strip\n"); fail++;
+        }
+        /* UI/text at the edge: no repeat, flat edge colour */
+        for (int i = 0; i < 256 * 240; i++) native[i] = exp_blue;
+        for (int y = 16; y < 24; y++)
+            for (int x = 64; x < 192; x++) native[y * 256 + x] = exp_yellow;
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        if ((out[0] & 0xFFFFFFu) != exp_blue ||
+            (out[51u * 256u + 100u] & 0xFFFFFFu) != exp_blue) {
+            printf("FAIL: UI edge repeated\n"); fail++;
+        }
+    }
+
     if (fail == 0) {
         printf("HOMEBREW VERT V3 TEST PASS: caps=0x%02X top=%06X bot=%06X neg_y_spr=%06X spr_count=%u footer=%s\n",
                caps, top_px, bot_px, spr_px, g_vert_ext.spr_count, ftr.game_id);

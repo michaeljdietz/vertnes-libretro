@@ -6,7 +6,7 @@ A NES emulator core for [RetroArch](https://www.retroarch.com) and [RetroPie](ht
 *Wizards & Warriors, Ironsword and Metroid. Nothing is stretched or zoomed: you see more of the level above and below, with whatever belongs there.*
 
 It is meant for games prepared for it. These programs prepare your own copy of a game:
-[Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid), [Mega Man 2](https://github.com/michaeljdietz/vertnes-mega-man-2) (needs core 3.0.8 or newer).
+[Wizards & Warriors](https://github.com/michaeljdietz/vertnes-wizards-and-warriors), [Ironsword](https://github.com/michaeljdietz/vertnes-ironsword-wizards-and-warriors-2), [Metroid](https://github.com/michaeljdietz/vertnes-metroid), [Mega Man 2](https://github.com/michaeljdietz/vertnes-mega-man-2) (needs core 3.0.9 or newer).
 
 ## What it does
 - 104 extra lines, and extra figures in them, which a prepared game fills through added registers.
@@ -16,7 +16,7 @@ It is meant for games prepared for it. These programs prepare your own copy of a
 - One core for all prepared games. No save states.
 
 ## How to use it
-You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.8:
+You don't have to build anything. Take the file for your system from [`releases`](releases), version 3.0.9:
 
 | System | Folder |
 |---|---|
@@ -44,6 +44,7 @@ Only for changing the core. `make` for this computer, `make pi` for the Raspberr
 Tests: `make test` (tall-picture registers and 512 KB MMC1 banking), `tests/test_apu.c` (note lengths), `tests/smoke.c` (loads a finished build, needs no game, every system has to give the same result), `tests/sound` (comparison with Nestopia).
 
 ## Versions
+- **3.0.9**: writing `$FE` to `$410A` extends a static screen's edge itself into the letterbox bands: a repeating tile pattern continues in phase, sparse detail on a plain field (stars) continues as a flipped strip from the opposite edge, and anything else takes the edge colour as in 3.0.8. Mega Man 2 uses it; games that don't ask are unchanged.
 - **3.0.8**: a prepared game can ask for its static screens' letterbox bands to extend the screen's own background colour instead of black (writing `$FF` to `$410A`): each band takes the commonest colour of the picture's nearest edge. Mega Man 2 uses it; games that don't ask are unchanged.
 - **3.0.7**: 512 KB MMC1 games prepared for this core (Mega Man 2 vertical): the PRG bank register's spare bit is a fifth bank bit. Smaller MMC1, AxROM and NROM games are unchanged.
 - **3.0.6**: a second tile column at the left edge (`$4110` = 3), for games that hide the left 8 dots. Nothing changes for games that don't ask for it.
