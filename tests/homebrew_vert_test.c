@@ -210,6 +210,40 @@ int main(void) {
         }
     }
 
+    /* Neighbour sprite CHR ($4127-$4129, attr bits 2/3): tiles
+     * $A0-$FF from an uploaded overlay bank, not CHR RAM. */
+    {
+        static uint32_t native[256 * 240], out[256 * 344];
+        for (int i = 0; i < 256 * 240; i++) native[i] = 0;
+        nv_ext_state_t v; nes_vert_ext_reset(&v);
+        nes_vert_ext_write(&v, NV_REG_CTRL, NV_CTRL_ENABLE | NV_CTRL_EXT_SPR);
+        /* bank 0 tile $A0 = colour 1, bank 1 tile $A0 = colour 2 */
+        nes_vert_ext_write(&v, NV_REG_SPR_CHR_LO, 0);
+        nes_vert_ext_write(&v, NV_REG_SPR_CHR_HI, 0);
+        for (int i = 0; i < 8; i++) nes_vert_ext_write(&v, NV_REG_SPR_CHR_DATA, 0xFF);
+        for (int i = 0; i < 8; i++) nes_vert_ext_write(&v, NV_REG_SPR_CHR_DATA, 0x00);
+        nes_vert_ext_write(&v, NV_REG_SPR_CHR_LO, 0);
+        nes_vert_ext_write(&v, NV_REG_SPR_CHR_HI, 0x80);
+        for (int i = 0; i < 8; i++) nes_vert_ext_write(&v, NV_REG_SPR_CHR_DATA, 0x00);
+        for (int i = 0; i < 8; i++) nes_vert_ext_write(&v, NV_REG_SPR_CHR_DATA, 0xFF);
+        nes_vert_ext_write(&v, NV_REG_SPR_CLEAR, 0);
+        nes_vert_ext_write(&v, NV_REG_SPR_X, 100);
+        nes_vert_ext_write(&v, NV_REG_SPR_Y_LO, 0xEC);
+        nes_vert_ext_write(&v, NV_REG_SPR_Y_HI, 0xFF);
+        nes_vert_ext_write(&v, NV_REG_SPR_TILE, 0xA0);
+        nes_vert_ext_write(&v, NV_REG_SPR_ATTR, 0x04);
+        nes_vert_ext_write(&v, NV_REG_SPR_X, 120);
+        nes_vert_ext_write(&v, NV_REG_SPR_ATTR, 0x08);
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        /* spr pal 0: colour 1 = $16 red, colour 2 = $28 yellow */
+        if ((out[34u * 256u + 102u] & 0xFFFFFFu) != exp_red) {
+            printf("FAIL: neighbour CHR bank 0=%06X\n", out[34u * 256u + 102u] & 0xFFFFFFu); fail++;
+        }
+        if ((out[34u * 256u + 122u] & 0xFFFFFFu) != exp_yellow) {
+            printf("FAIL: neighbour CHR bank 1=%06X\n", out[34u * 256u + 122u] & 0xFFFFFFu); fail++;
+        }
+    }
+
     if (fail == 0) {
         printf("HOMEBREW VERT V3 TEST PASS: caps=0x%02X top=%06X bot=%06X neg_y_spr=%06X spr_count=%u footer=%s\n",
                caps, top_px, bot_px, spr_px, g_vert_ext.spr_count, ftr.game_id);

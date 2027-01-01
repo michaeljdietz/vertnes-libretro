@@ -84,6 +84,16 @@
 #define NV_REG_SPR_TILE    0x4124u
 #define NV_REG_SPR_ATTR    0x4125u
 #define NV_REG_SPR_COUNT   0x4126u
+/* $4127-$4129 Neighbour sprite CHR (v3.0.10): two 1.5 KB banks holding
+ * sprite tiles $A0-$FF from a neighbouring room's enemy CHR overlay, so
+ * live enemies in the bands draw with their own tiles. $4127/$4128 set
+ * the write address (low, then high bits 0-2 plus bank in bit 7);
+ * writing $4129 stores a byte and advances. Extended sprites with attr
+ * bit 2 use bank 0, bit 3 bank 1, for tiles $A0-$FF only. */
+#define NV_REG_SPR_CHR_LO  0x4127u
+#define NV_REG_SPR_CHR_HI  0x4128u
+#define NV_REG_SPR_CHR_DATA 0x4129u
+#define NV_SPR_CHR_SIZE    1536u
 
 typedef struct {
     int16_t x;
@@ -133,6 +143,9 @@ typedef struct {
     uint8_t      spr_stage_tile;
     nv_ext_spr_t spr_queue[NV_EXT_SPR_MAX];
     uint32_t     spr_count;
+    uint8_t spr_chr[2][NV_SPR_CHR_SIZE];
+    uint16_t spr_chr_addr;
+    uint8_t spr_chr_bank;
 
     /* Per-pixel BG opacity mask for extended sprite priority */
     uint8_t      bg_opaque[NV_MAX_W * NV_MAX_H];

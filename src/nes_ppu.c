@@ -305,7 +305,8 @@ void ww_ppu_render_ext_sprite(const ww_ppu_t *p, const ww_axrom_t *m,
                               uint32_t *dst, unsigned stride,
                               int sx, int sy_screen, uint8_t tile, uint8_t attr,
                               unsigned min_y, unsigned max_y,
-                              const uint8_t *bg_opaque_mask, unsigned mask_h) {
+                              const uint8_t *bg_opaque_mask, unsigned mask_h,
+                              const uint8_t *chr_overlay) {
     if ((p->mask & 0x10u) == 0) return;
     uint16_t spr_pat_base = (p->ctrl & 0x08u) ? 0x1000u : 0x0000u;
     bool spr_8x16 = (p->ctrl & 0x20u) != 0;
@@ -329,8 +330,17 @@ void ww_ppu_render_ext_sprite(const ww_ppu_t *p, const ww_axrom_t *m,
         } else {
             pat_addr = spr_pat_base + (uint16_t)tile * 16u + sr;
         }
-        uint8_t p0 = m->chr_ram[pat_addr & 0x1FFFu];
-        uint8_t p1 = m->chr_ram[(pat_addr + 8u) & 0x1FFFu];
+        uint8_t p0, p1;
+        if (chr_overlay && tile >= 0xA0u && !spr_8x16) {
+            /* Neighbour room's enemy overlay: tiles $A0-$FF live in the
+             * 1.5 KB bank the game uploaded, not in CHR RAM. */
+            unsigned off = (unsigned)(tile - 0xA0u) * 16u + sr;
+            p0 = chr_overlay[off];
+            p1 = chr_overlay[off + 8u];
+        } else {
+            p0 = m->chr_ram[pat_addr & 0x1FFFu];
+            p1 = m->chr_ram[(pat_addr + 8u) & 0x1FFFu];
+        }
         for (unsigned c = 0; c < 8u; c++) {
             int dx = sx + (int)c;
             if (dx < 0 || dx >= 256) continue;
