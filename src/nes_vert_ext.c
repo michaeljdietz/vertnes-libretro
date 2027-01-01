@@ -37,7 +37,10 @@ void nes_vert_ext_write(nv_ext_state_t *v, uint16_t addr, uint8_t val) {
         case NV_REG_HUD_MODE: v->hud_mode = val; break;
         case NV_REG_HUD_SPLIT:v->hud_split = (val >= NV_NATIVE_H) ? (uint8_t)(NV_NATIVE_H - 1u) : val; break;
         case NV_REG_HUD_H:    v->hud_h = (val > 128u) ? 128u : val; break;
-        case NV_REG_BG_COLOR: v->bg_color = (uint8_t)(val & 0x3Fu); break;
+        case NV_REG_BG_COLOR:
+            v->bg_auto = (val == 0xFFu);
+            if (!v->bg_auto) v->bg_color = (uint8_t)(val & 0x3Fu);
+            break;
         case NV_REG_TURBO:    v->turbo = (val == 2u) ? 2u : (val != 0u) ? 1u : 0u; break;
 
         case NV_REG_BG_SEL:   v->bg_sel = (val == 2u || val == 3u) ? val : (uint8_t)(val & 1u); break;
@@ -127,6 +130,31 @@ static void render_ext_band(nv_ext_state_t *v,
     }
 }
 
+/* Commonest colour in 8 native rows: the background colour a
+ * static screen's letterbox band should extend. The screen's own
+ * background is often a tile colour, not the palette backdrop
+ * (Mega Man 2 stage select: blue tiles, black backdrop), so this
+ * reads the finished picture. */
+static uint32_t edge_color(const uint32_t *native_256x240, unsigned y0) {
+    uint32_t colors[64];
+    unsigned counts[64];
+    unsigned n = 0;
+    for (unsigned y = y0; y < y0 + 8u; y++) {
+        for (unsigned x = 0; x < NV_NATIVE_W; x++) {
+            uint32_t c = native_256x240[y * NV_NATIVE_W + x] & 0xFFFFFFu;
+            unsigned i = 0;
+            while (i < n && colors[i] != c) i++;
+            if (i == n && n < 64u) { colors[n] = c; counts[n] = 0; n++; }
+            if (i < n) counts[i]++;
+        }
+    }
+    unsigned best = 0;
+    for (unsigned i = 1; i < n; i++) {
+        if (counts[i] > counts[best]) best = i;
+    }
+    return n ? colors[best] : 0u;
+}
+
 void nes_vert_ext_compose(nv_ext_state_t *v,
                           const ww_ppu_t *p,
                           const ww_axrom_t *m,
@@ -141,6 +169,16 @@ void nes_vert_ext_compose(nv_ext_state_t *v,
     bool active = ((v->ctrl & NV_CTRL_ENABLE) != 0) && !v->user_force_native;
     if (!active) {
         unsigned yoff = (NV_MAX_H - NV_NATIVE_H) / 2u;
+        if (v->bg_auto) {
+            uint32_t top = edge_color(native_256x240, 0u);
+            uint32_t bot = edge_color(native_256x240, NV_NATIVE_H - 8u);
+            for (unsigned y = 0; y < yoff; y++) {
+                for (unsigned x = 0; x < NV_MAX_W; x++) out_256x344[y * NV_MAX_W + x] = top;
+            }
+            for (unsigned y = yoff + NV_NATIVE_H; y < NV_MAX_H; y++) {
+                for (unsigned x = 0; x < NV_MAX_W; x++) out_256x344[y * NV_MAX_W + x] = bot;
+            }
+        }
         for (unsigned y = 0; y < NV_NATIVE_H; y++) {
             memcpy(out_256x344 + (yoff + y) * NV_MAX_W,
                    native_256x240 + y * NV_NATIVE_W,

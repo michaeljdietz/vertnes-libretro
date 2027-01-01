@@ -139,6 +139,28 @@ int main(void) {
         printf("FAIL: NESV v3 footer parse\n"); fail++;
     }
 
+    /* Letterbox bands: $410A = $FF extends each edge's commonest
+     * colour (static screens whose background is a tile colour);
+     * a plain colour write turns that off again. */
+    {
+        static uint32_t native[256 * 240], out[256 * 344];
+        for (int i = 0; i < 256 * 240; i++) native[i] = exp_blue;
+        for (int y = 232; y < 240; y++)
+            for (int x = 0; x < 256; x++) native[y * 256 + x] = exp_red;
+        native[0] = exp_yellow; /* minority colour must not win */
+        nv_ext_state_t v; nes_vert_ext_reset(&v);
+        nes_vert_ext_write(&v, NV_REG_BG_COLOR, 0xFF);
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        if ((out[0] & 0xFFFFFFu) != exp_blue)  { printf("FAIL: auto top band=%06X\n", out[0] & 0xFFFFFFu); fail++; }
+        if ((out[343u * 256u] & 0xFFFFFFu) != exp_red) { printf("FAIL: auto bottom band=%06X\n", out[343u * 256u] & 0xFFFFFFu); fail++; }
+        if ((out[52u * 256u + 1u] & 0xFFFFFFu) != exp_blue) { printf("FAIL: native picture moved\n"); fail++; }
+        nes_vert_ext_write(&v, NV_REG_BG_COLOR, 0x0F);
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        if ((out[0] & 0xFFFFFFu) != (ww_ppu_nes_color(0x0F) & 0xFFFFFFu)) {
+            printf("FAIL: plain letterbox=%06X\n", out[0] & 0xFFFFFFu); fail++;
+        }
+    }
+
     if (fail == 0) {
         printf("HOMEBREW VERT V3 TEST PASS: caps=0x%02X top=%06X bot=%06X neg_y_spr=%06X spr_count=%u footer=%s\n",
                caps, top_px, bot_px, spr_px, g_vert_ext.spr_count, ftr.game_id);

@@ -35,7 +35,11 @@
 #define NV_REG_HUD_MODE    0x4107u
 #define NV_REG_HUD_SPLIT   0x4108u
 #define NV_REG_HUD_H       0x4109u
-#define NV_REG_BG_COLOR    0x410Au
+#define NV_REG_BG_COLOR    0x410Au  /* NES colour for the letterbox bands; $FF (v3.0.8)
+                                     * extends the picture's own edge colour instead:
+                                     * each band takes the commonest colour of the
+                                     * native picture's nearest 8 rows. Any other
+                                     * write turns that off again. */
 #define NV_REG_CAPS        0x410Bu
 #define NV_REG_TURBO       0x410Eu  /* 1=pause PPU/VBlank cycle timer for coprocessor routine
                                      * 2=every instruction is free, anywhere in the frame (v3.0.4) */
@@ -101,6 +105,7 @@ typedef struct {
     uint8_t  hud_split;   /* Scanline separating playfield & HUD */
     uint8_t  hud_h;
     uint8_t  bg_color;
+    bool     bg_auto;    /* letterbox bands extend the edge colour ($410A = $FF) */
     uint8_t  turbo;
 
     /* Extended BG write cursor & buffers (0=top, 1=bottom) */
