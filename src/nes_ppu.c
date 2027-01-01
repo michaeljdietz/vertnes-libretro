@@ -306,7 +306,8 @@ void ww_ppu_render_ext_sprite(const ww_ppu_t *p, const ww_axrom_t *m,
                               int sx, int sy_screen, uint8_t tile, uint8_t attr,
                               unsigned min_y, unsigned max_y,
                               const uint8_t *bg_opaque_mask, unsigned mask_h,
-                              const uint8_t *chr_overlay) {
+                              const uint8_t *chr_overlay,
+                              const uint8_t *pal_overlay) {
     if ((p->mask & 0x10u) == 0) return;
     uint16_t spr_pat_base = (p->ctrl & 0x08u) ? 0x1000u : 0x0000u;
     bool spr_8x16 = (p->ctrl & 0x20u) != 0;
@@ -349,7 +350,12 @@ void ww_ppu_render_ext_sprite(const ww_ppu_t *p, const ww_axrom_t *m,
             if (col == 0) continue;
             if (behind_bg && bg_opaque_mask && (unsigned)dy < mask_h &&
                 bg_opaque_mask[(unsigned)dy * 256u + (unsigned)dx]) continue;
-            dst[(unsigned)dy * stride + (unsigned)dx] = ww_ppu_nes_color(p->palette[16u + (pal_sel << 2) + col]);
+            /* Neighbour palette set: palettes 2-3 colours 1-3 from
+             * the neighbouring room; palettes 0-1 stay shared. */
+            uint8_t nes_col = (pal_overlay && pal_sel >= 2u)
+                ? pal_overlay[(pal_sel - 2u) * 3u + col - 1u]
+                : p->palette[16u + (pal_sel << 2) + col];
+            dst[(unsigned)dy * stride + (unsigned)dx] = ww_ppu_nes_color(nes_col);
         }
     }
 }

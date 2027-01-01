@@ -39,7 +39,8 @@ void     ww_ppu_render_ext_sprite(const ww_ppu_t *p, const ww_axrom_t *m,
                                   int sx, int sy_screen, uint8_t tile, uint8_t attr,
                                   unsigned min_y, unsigned max_y,
                                   const uint8_t *bg_opaque_mask, unsigned mask_h,
-                                  const uint8_t *chr_overlay);
+                                  const uint8_t *chr_overlay,
+                                  const uint8_t *pal_overlay);
 void     ww_ppu_render_native(ww_ppu_t *p, const ww_axrom_t *m, uint32_t *dst_xrgb, unsigned stride_px);
 uint32_t ww_ppu_nes_color(uint8_t idx);
 

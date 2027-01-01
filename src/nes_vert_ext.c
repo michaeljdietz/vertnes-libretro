@@ -100,6 +100,18 @@ void nes_vert_ext_write(nv_ext_state_t *v, uint16_t addr, uint8_t val) {
                 v->spr_chr[v->spr_chr_bank][v->spr_chr_addr] = val;
             v->spr_chr_addr = (uint16_t)((v->spr_chr_addr + 1u) & 0x7FFu);
             break;
+        case NV_REG_SPR_PAL_ADDR: v->spr_pal_addr = val; break;
+        case NV_REG_SPR_PAL_DATA: {
+            unsigned bank = (v->spr_pal_addr >> 7) & 1u;
+            unsigned idx = v->spr_pal_addr & 7u;
+            if (idx < 6u) {
+                v->spr_pal[bank][idx] = (uint8_t)(val & 0x3Fu);
+                v->spr_pal_on[bank] = 1u;
+            }
+            v->spr_pal_addr = (uint8_t)((v->spr_pal_addr & 0x80u) |
+                                        ((idx + 1u) & 7u));
+            break;
+        }
         default: break;
     }
 }
@@ -376,11 +388,15 @@ void nes_vert_ext_compose(nv_ext_state_t *v,
             const nv_ext_spr_t *s = &v->spr_queue[(v->ctrl & NV_CTRL_HW_SPR) ? v->spr_count - 1u - i : i];
             const uint8_t *chr = (s->attr & 0x04u) ? v->spr_chr[0]
                                : (s->attr & 0x08u) ? v->spr_chr[1] : NULL;
+            const uint8_t *pal = (s->attr & 0x04u) && v->spr_pal_on[0]
+                               ? v->spr_pal[0]
+                               : (s->attr & 0x08u) && v->spr_pal_on[1]
+                               ? v->spr_pal[1] : NULL;
             ww_ppu_render_ext_sprite(p, m, out_256x344, NV_MAX_W,
                                      (int)s->x, (int)s->y + (int)pf_y0,
                                      s->tile, s->attr,
                                      clip_top, clip_bot,
-                                     v->bg_opaque, NV_MAX_H, chr);
+                                     v->bg_opaque, NV_MAX_H, chr, pal);
         }
     }
 

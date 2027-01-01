@@ -94,6 +94,18 @@
 #define NV_REG_SPR_CHR_HI  0x4128u
 #define NV_REG_SPR_CHR_DATA 0x4129u
 #define NV_SPR_CHR_SIZE    1536u
+/* $412A-$412B Neighbour sprite palettes (v3.0.11): the 6-byte sprite
+ * palette 2-3 sets of the neighbouring rooms, matching the CHR banks
+ * above (bank 0 = room above, bank 1 = room below). $412A selects
+ * bank in bit 7 and byte index 0-5 in bits 0-2 (palette 2 colours
+ * 1-3, then palette 3 colours 1-3); writing $412B stores a NES
+ * colour and advances the index. Extended sprites with attr bit 2/3
+ * and palette 2/3 then draw with that bank's colours instead of the
+ * current room's; palettes 0/1 are shared. A bank that was never
+ * written keeps the current room's colours, so older games and
+ * games that don't ask are unchanged. */
+#define NV_REG_SPR_PAL_ADDR 0x412Au
+#define NV_REG_SPR_PAL_DATA 0x412Bu
 
 typedef struct {
     int16_t x;
@@ -146,6 +158,9 @@ typedef struct {
     uint8_t spr_chr[2][NV_SPR_CHR_SIZE];
     uint16_t spr_chr_addr;
     uint8_t spr_chr_bank;
+    uint8_t spr_pal[2][6];
+    uint8_t spr_pal_on[2];
+    uint8_t spr_pal_addr;   /* bank in bit 7, index 0-5 in bits 0-2 */
 
     /* Per-pixel BG opacity mask for extended sprite priority */
     uint8_t      bg_opaque[NV_MAX_W * NV_MAX_H];

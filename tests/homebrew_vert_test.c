@@ -242,6 +242,29 @@ int main(void) {
         if ((out[34u * 256u + 122u] & 0xFFFFFFu) != exp_yellow) {
             printf("FAIL: neighbour CHR bank 1=%06X\n", out[34u * 256u + 122u] & 0xFFFFFFu); fail++;
         }
+        /* Neighbour palettes ($412A-$412B): palette 2/3 colours from
+         * the bank's 6-byte set, not the current room's. Bank 0 set
+         * pal2 = $12 blue..., bank 1 set pal2 colour 2 = $16 red.
+         * Sprites use palette 2 (attr bits 0-1 = 2). */
+        nes_vert_ext_write(&v, NV_REG_SPR_PAL_ADDR, 0x00);
+        nes_vert_ext_write(&v, NV_REG_SPR_PAL_DATA, 0x12);
+        for (int i = 0; i < 5; i++) nes_vert_ext_write(&v, NV_REG_SPR_PAL_DATA, 0x0F);
+        nes_vert_ext_write(&v, NV_REG_SPR_PAL_ADDR, 0x80);
+        nes_vert_ext_write(&v, NV_REG_SPR_PAL_DATA, 0x0F);
+        nes_vert_ext_write(&v, NV_REG_SPR_PAL_DATA, 0x16);
+        for (int i = 0; i < 4; i++) nes_vert_ext_write(&v, NV_REG_SPR_PAL_DATA, 0x0F);
+        nes_vert_ext_write(&v, NV_REG_SPR_CLEAR, 0);
+        nes_vert_ext_write(&v, NV_REG_SPR_X, 100);
+        nes_vert_ext_write(&v, NV_REG_SPR_ATTR, 0x06); /* bank 0, pal 2 */
+        nes_vert_ext_write(&v, NV_REG_SPR_X, 120);
+        nes_vert_ext_write(&v, NV_REG_SPR_ATTR, 0x0A); /* bank 1, pal 2 */
+        nes_vert_ext_compose(&v, &g_ppu, &g_mapper, native, out);
+        if ((out[34u * 256u + 102u] & 0xFFFFFFu) != exp_blue) {
+            printf("FAIL: neighbour pal bank 0=%06X\n", out[34u * 256u + 102u] & 0xFFFFFFu); fail++;
+        }
+        if ((out[34u * 256u + 122u] & 0xFFFFFFu) != exp_red) {
+            printf("FAIL: neighbour pal bank 1=%06X\n", out[34u * 256u + 122u] & 0xFFFFFFu); fail++;
+        }
     }
 
     if (fail == 0) {
